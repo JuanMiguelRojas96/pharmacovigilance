@@ -10,18 +10,24 @@ A module for a compounding pharmacy to find the customers who bought a medicatio
 
 ```
 .
-├── backend/              Laravel API (API-only, versioned under /api/v1)
-│   ├── app/Http/Controllers/Api/V1/
-│   ├── app/Http/{Requests,Resources,Middleware}/
-│   ├── app/Services/     Business logic
-│   ├── database/         Migrations, factories, seeders
-│   └── tests/            PHPUnit feature and unit tests
-├── frontend/             Vue 3 SPA
-├── docker/               Dockerfile and Nginx config
-├── docs/database/        ER model (draw.io)
+├── backend/                    Laravel API (API-only, versioned under /api/v1)
+│   ├── app/
+│   │   ├── Enums/{Module}/
+│   │   ├── Models/{Module}/
+│   │   ├── Http/Controllers/Api/V1/
+│   │   └── Services/
+│   ├── database/{migrations,factories,seeders}/{Module}/
+│   └── tests/Feature/          PHPUnit tests, mirroring the same modules
+├── frontend/                   Vue 3 SPA
+├── docker/                     PHP image, Nginx and MySQL init scripts
+├── docs/
+│   ├── CONVENTIONS.md          Naming, style and architecture conventions
+│   └── database/               ER model (draw.io)
 ├── docker-compose.yml
 └── Makefile
 ```
+
+Every backend layer is organised **by domain module** (`User`, `Customer`, `Medication`, `Order`, `Alert`, `AuditLog`), e.g. `app/Models/Alert/AlertStatus.php`. See [`docs/CONVENTIONS.md`](docs/CONVENTIONS.md).
 
 ## Getting started
 
@@ -78,13 +84,54 @@ make dev-frontend   # Vite on :5173
 
 With MySQL 8 in DBeaver, set the driver properties `allowPublicKeyRetrieval=true` and `useSSL=false`.
 
+### Demo data
+
+The database is seeded automatically (Docker) or with `make setup` / `make fresh` (hybrid). The seed is reproducible and its dates are relative to today, so the default "last 30 days" search always has results:
+
+- 8 medications; **Semaglutide 2.5 mg/mL, lot `951357`** is the recalled one
+- 40 customers and 150 orders from the last 90 days
+- 22 orders with lot 951357 inside the last 30 days, and 8 older ones (visible only when widening the date range)
+- 8 alerts already sent by the pharmacist (6 emails, 1 failed email, 1 SMS), to show the "already notified" state
+
+`make fresh` rebuilds the dev database from scratch with this data.
+
+## Users and roles
+
+All demo users share the password **`password`**.
+
+| Username | Role | Who it represents |
+|---|---|---|
+| `admin` | Administrator | Pharmacy manager / quality lead who supervises the recall |
+| `pharmacist` | Pharmacist | Operator who runs the recall: finds the lot and alerts customers |
+| `viewer` | Viewer | Customer service or auditor: read-only consultation |
+
+| Capability | admin | pharmacist | viewer |
+|---|:-:|:-:|:-:|
+| Log in | ✅ | ✅ | ✅ |
+| Search by lot and date range, list orders | ✅ | ✅ | ✅ |
+| View order details | ✅ | ✅ | ✅ |
+| View customer details (email, phone) | ✅ | ✅ | ✅ |
+| See whether a customer was already notified | ✅ | ✅ | ✅ |
+| Send an alert to one customer | ✅ | ✅ | ❌ |
+| Send bulk alerts | ✅ | ✅ | ❌ |
+| Export results to CSV | ✅ | ✅ | ❌ |
+| View the audit log | ✅ | ❌ | ❌ |
+
+Why: sending an alert has real-world impact (a health warning reaches a patient), and a CSV export takes personal data of many customers out of the system, so both are limited to the people running the recall. The audit log is supervision information, so only administrators see it.
+
+Permissions are enforced **in the API** (requests without the right role get `403 Forbidden`); the SPA only hides the actions a role cannot use. User management is out of scope: users come from the seeder.
+
 ## Running the tests
 
 ```bash
 make test           # backend (PHPUnit) + frontend (Vitest)
+make lint           # code style check (Pint + ESLint/oxlint)
+make format         # auto-fix code style
 ```
 
-Or separately: `cd backend && php artisan test` / `cd frontend && pnpm test:unit`.
+Or separately: `cd backend && php artisan test` / `cd frontend && pnpm test:unit`. Every backend test carries a `#[TestDox]` sentence, so `php artisan test --testdox` prints a readable specification of the system.
+
+Backend tests run against a dedicated MySQL database, **`pharmacovigilance_testing`**, so they never touch the development data and they exercise the same engine as production (composite foreign keys, collation). It is created automatically the first time the MySQL volume starts (`docker/mysql/init/`). If your volume predates it, recreate it with `docker compose down -v && make services`.
 
 ## Design decisions
 
@@ -96,6 +143,9 @@ The full ER diagram lives in [`docs/database/er-diagram.drawio`](docs/database/e
 - **No `ENUM` columns.** Roles, alert channels and alert statuses are catalog tables (`roles`, `alert_channels`, `alert_statuses`) referenced by foreign keys. New values are inserted rows, not schema changes, and code looks them up by their unique `code`.
 - **`alerts` and `audit_logs` are separate.** `alerts` is the business record of each recall notification (channel, status, sent time, message snapshot) and drives the "already notified" indicator; it allows re-sending. `audit_logs` is an append-only trail of user actions (logins, searches, exports, alerts sent, customer views), as asked in the audit requirement.
 - **Integrity enforced by the database.** A composite foreign key `alerts(order_id, customer_id) → orders(id, customer_id)` prevents an alert from pointing to an order of a different customer. Clinical and audit records use `ON DELETE RESTRICT`; users are deactivated (`is_active`) instead of deleted.
+- **Catalog rows are inserted by their migrations**, not by seeders: the app cannot work without them (a user needs a role), so they exist in every environment, including tests and production.
+- **PHP backed enums name the catalog codes** (`RoleCode`, `AlertChannelCode`, `AlertStatusCode`) so code never relies on magic strings; the tables remain the source of truth and a test keeps both in sync.
+- **Polymorphic audit targets use a morph map** (`customer`, `order`, `alert`…) instead of class names, so renaming a class never breaks historical audit rows.
 - **Indexes follow the main queries:** lot lookup (`medications.lot_number` unique), lot → orders (`order_items(medication_id, order_id)`), date range (`orders.purchase_date`) and the "already notified" check on `alerts`.
 
 ### API
