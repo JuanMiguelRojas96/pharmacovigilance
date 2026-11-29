@@ -3,18 +3,24 @@
 namespace Tests\Feature\Api\V1;
 
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestDox;
 use Tests\TestCase;
 
 class HealthTest extends TestCase
 {
-    public function test_should_report_ok_when_database_is_reachable(): void
+    #[Test]
+    #[TestDox('Reports ok when the database is reachable')]
+    public function shouldReportOkWhenDatabaseIsReachable(): void
     {
         $response = $this->getJson('/api/v1/health');
 
         $response->assertOk()->assertExactJson(['status' => 'ok']);
     }
 
-    public function test_should_report_unavailable_when_database_connection_fails(): void
+    #[Test]
+    #[TestDox('Reports 503 unavailable when the database connection fails')]
+    public function shouldReportUnavailableWhenDatabaseConnectionFails(): void
     {
         DB::shouldReceive('connection->getPdo')->andThrow(new \PDOException('Connection refused'));
 
