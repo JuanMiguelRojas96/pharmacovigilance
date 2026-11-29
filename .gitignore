@@ -1,0 +1,7 @@
+# Local Claude Code tooling (skills, settings)
+.claude/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
