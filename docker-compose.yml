@@ -48,6 +48,13 @@ services:
     depends_on:
       mysql:
         condition: service_healthy
+    # Healthy only after the entrypoint finished composer install + migrations
+    healthcheck:
+      test: ["CMD", "test", "-f", "/tmp/app-ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 60
+      start_period: 10s
 
   queue:
     build:
@@ -59,7 +66,7 @@ services:
       - ./backend:/var/www/backend
     depends_on:
       app:
-        condition: service_started
+        condition: service_healthy
     restart: unless-stopped
 
   nginx:
@@ -70,7 +77,8 @@ services:
       - ./backend:/var/www/backend:ro
       - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
     depends_on:
-      - app
+      app:
+        condition: service_healthy
 
   frontend:
     image: node:24-alpine
