@@ -5,3 +5,6 @@
 .DS_Store
 .idea/
 .vscode/
+
+# pnpm package store (must never live inside the repo)
+.pnpm-store/

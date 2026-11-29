@@ -1,0 +1,33 @@
+.PHONY: up down logs services dev-backend dev-queue dev-frontend setup test
+
+## Full dockerized stack (what an evaluator runs)
+up:
+	docker compose up -d --build
+
+down:
+	docker compose down
+
+logs:
+	docker compose logs -f
+
+## Hybrid development: infra in Docker, PHP and Node on the host
+services:
+	docker compose up -d mysql mailpit
+
+setup:
+	cd backend && [ -f .env ] || cp .env.example .env
+	cd backend && composer install && php artisan key:generate --no-interaction && php artisan migrate
+	cd frontend && pnpm install
+
+dev-backend:
+	cd backend && php artisan serve --port=8000
+
+dev-queue:
+	cd backend && php artisan queue:work --tries=3 --backoff=10
+
+dev-frontend:
+	cd frontend && pnpm dev
+
+test:
+	cd backend && php artisan test
+	cd frontend && pnpm test:unit --run
