@@ -2,7 +2,13 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
+use App\Models\User\User;
+use Database\Seeders\Alert\AlertSeeder;
+use Database\Seeders\AuditLog\AuditLogSeeder;
+use Database\Seeders\Customer\CustomerSeeder;
+use Database\Seeders\Medication\MedicationSeeder;
+use Database\Seeders\Order\OrderSeeder;
+use Database\Seeders\User\UserSeeder;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
