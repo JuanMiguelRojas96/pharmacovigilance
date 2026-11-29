@@ -1,4 +1,4 @@
-.PHONY: up down logs services dev-backend dev-queue dev-frontend setup test
+.PHONY: up down logs services dev-backend dev-queue dev-frontend setup fresh test
 
 ## Full dockerized stack (what an evaluator runs)
 up:
@@ -16,8 +16,12 @@ services:
 
 setup:
 	cd backend && [ -f .env ] || cp .env.example .env
-	cd backend && composer install && php artisan key:generate --no-interaction && php artisan migrate
+	cd backend && composer install && php artisan key:generate --no-interaction && php artisan migrate --seed
 	cd frontend && pnpm install
+
+## Rebuild the dev database from scratch with demo data
+fresh:
+	cd backend && php artisan migrate:fresh --seed
 
 dev-backend:
 	cd backend && php artisan serve --port=8000
