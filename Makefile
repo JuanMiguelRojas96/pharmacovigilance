@@ -1,4 +1,4 @@
-.PHONY: up down logs services dev-backend dev-queue dev-frontend setup fresh test
+.PHONY: up down logs services dev-backend dev-queue dev-frontend setup fresh lint format test
 
 ## Full dockerized stack (what an evaluator runs)
 up:
@@ -35,3 +35,12 @@ dev-frontend:
 test:
 	cd backend && php artisan test
 	cd frontend && pnpm test:unit --run
+
+## Code style: check (CI-friendly) and auto-fix
+lint:
+	cd backend && vendor/bin/pint --test
+	cd frontend && pnpm lint
+
+format:
+	cd backend && vendor/bin/pint
+	cd frontend && pnpm format
