@@ -1,10 +1,8 @@
 <?php
 
-use Illuminate\Support\Facades\DB;
+use App\Http\Controllers\Api\V1\HealthController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/health', function () {
-    DB::connection()->getPdo();
-
-    return response()->json(['status' => 'ok']);
+Route::prefix('v1')->name('v1.')->group(function (): void {
+    Route::get('/health', HealthController::class)->name('health');
 });

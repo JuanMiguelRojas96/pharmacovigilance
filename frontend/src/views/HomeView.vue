@@ -8,7 +8,7 @@ const apiStatus = ref<ApiStatus>('checking')
 
 onMounted(async () => {
   try {
-    await axios.get('/api/health')
+    await axios.get('/api/v1/health')
     apiStatus.value = 'up'
   } catch {
     apiStatus.value = 'down'
