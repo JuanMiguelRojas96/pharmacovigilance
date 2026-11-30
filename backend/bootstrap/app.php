@@ -10,7 +10,9 @@ return Application::configure(basePath: dirname(__DIR__))
         api: __DIR__.'/../routes/api.php',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // Sanctum SPA authentication: requests coming from the SPA's domain
+        // (SANCTUM_STATEFUL_DOMAINS) get cookies, session and CSRF protection.
+        $middleware->statefulApi();
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
