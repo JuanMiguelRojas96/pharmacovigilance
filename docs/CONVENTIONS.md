@@ -46,6 +46,7 @@ Rules:
 
 - **Cross-cutting classes stay at the root of their layer**, outside any module: `DatabaseSeeder` (orchestrates every module), `HealthController` (not about a domain entity), base classes such as `Controller` and `TestCase`.
 - **Migrations:** Laravel only scans `database/migrations/` itself, so `AppServiceProvider` registers each module folder. Files still run in global timestamp order, which keeps foreign keys valid. Create new ones with `php artisan make:migration create_x_table --path=database/migrations/{Module}`.
+- **Service providers:** one provider per responsibility, grouped by layer in `app/Providers/{Layer}/` (e.g. `Database/MorphMapServiceProvider`, `Http/RateLimitServiceProvider`) and listed in order in `bootstrap/providers.php`. There is no catch-all `AppServiceProvider`. A provider only wires things into the framework; the rules it registers live in their own classes (e.g. one class per rate limiter in `app/Http/RateLimiters/{Module}/`) so adding a rule never means editing the provider's logic.
 - **Factories** are resolved automatically from the model namespace (`App\Models\Order\Order` → `Database\Factories\Order\OrderFactory`); keep both in the same module folder.
 - **Frontend** follows the same idea once features exist: `src/components/{module}/`, with shared UI primitives in `src/components/base/`.
 
