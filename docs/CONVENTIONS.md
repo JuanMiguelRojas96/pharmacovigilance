@@ -75,6 +75,7 @@ Other rules:
 - Typed parameters, return types and properties everywhere (`: void`, `: bool`, `?string`).
 - Named arguments when a call has several scalars of the same type: `createOrders(22, includeRecalled: true, minDaysAgo: 0, maxDaysAgo: 29)`.
 - No magic strings or numbers for domain values: use enums (`RoleCode::Admin`) or named constants.
+- **Eloquent models document their columns and relations with PHPDoc** (`@property` for columns, `@property-read` for relations), typed as their casts return them (`bool`, `Carbon`, enums, `string` for `decimal`). Eloquent reads columns through the magic `__get()`, so without these the editor cannot check or autocomplete them. Every new column or relation is annotated in the same change.
 
 ### Laravel classes
 

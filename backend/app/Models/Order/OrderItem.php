@@ -8,7 +8,19 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property int $id
+ * @property int $order_id
+ * @property int $medication_id
+ * @property int $quantity
+ * @property string $unit_price decimal(10,2) kept as an exact string, never a float
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read Order $order
+ * @property-read Medication $medication
+ */
 #[Fillable(['order_id', 'medication_id', 'quantity', 'unit_price'])]
 class OrderItem extends Model
 {

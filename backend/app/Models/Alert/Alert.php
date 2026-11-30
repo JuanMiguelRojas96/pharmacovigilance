@@ -11,7 +11,28 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property int $id
+ * @property int $customer_id
+ * @property int $order_id
+ * @property int $medication_id
+ * @property int $user_id
+ * @property int $alert_channel_id
+ * @property int $alert_status_id
+ * @property string $message
+ * @property string|null $error_message
+ * @property Carbon|null $sent_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read Customer $customer
+ * @property-read Order $order
+ * @property-read Medication $medication
+ * @property-read User $user
+ * @property-read AlertChannel $channel
+ * @property-read AlertStatus $status
+ */
 #[Fillable([
     'customer_id', 'order_id', 'medication_id', 'user_id',
     'alert_channel_id', 'alert_status_id', 'message', 'error_message', 'sent_at',
