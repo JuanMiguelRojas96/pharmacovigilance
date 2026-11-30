@@ -2,6 +2,7 @@
 
 namespace App\Models\AuditLog;
 
+use App\Enums\AuditLog\AuditAction;
 use App\Models\User\User;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -19,6 +20,7 @@ class AuditLog extends Model
     protected function casts(): array
     {
         return [
+            'action' => AuditAction::class,
             'metadata' => 'array',
             'created_at' => 'datetime',
         ];

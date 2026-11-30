@@ -24,6 +24,7 @@ The same `{Module}` folder is used in every layer, and namespaces mirror the fol
 ```
 backend/
 ├── app/
+│   ├── Dto/{Module}/                       App\Dto\AuditLog\AuditEntryDto
 │   ├── Enums/{Module}/                     App\Enums\Alert\AlertStatusCode
 │   ├── Models/{Module}/                    App\Models\Alert\Alert
 │   ├── Http/Controllers/Api/V1/{Module}/   App\Http\Controllers\Api\V1\Order\OrderController
@@ -83,7 +84,9 @@ Other rules:
 | Controller | Singular resource + `Controller`, under `Api/V1` | `OrderController`, `HealthController` |
 | Form request | Verb + resource + `Request` | `SearchOrdersRequest`, `SendAlertsRequest` |
 | API resource | Model + `Resource` | `OrderResource` |
-| Service | Domain + `Service` | `RecallAlertService` |
+| Service | Domain + `Service` | `RecallAlertService`, `AuditLogService` |
+| Service contract | Role + `Interface`, next to its service | `AuditLoggerInterface` |
+| DTO (data transfer object) | Noun for what it carries + `Dto`, `final readonly`, in `app/Dto/{Module}/` | `AuditEntryDto` |
 | Policy | Model + `Policy` | `AlertPolicy` |
 | Job | Imperative verb phrase | `SendRecallAlert` |
 | Notification | Noun + `Notification` | `RecallAlertNotification` |
