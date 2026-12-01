@@ -29,6 +29,7 @@ class LoginTest extends TestCase
             'name' => $user->name,
             'email' => $user->email,
             'role' => ['code' => 'viewer', 'name' => 'Viewer'],
+            'permissions' => ['send_alerts' => false, 'export_orders' => false, 'view_audit_log' => false],
         ]]);
         $this->assertAuthenticatedAs($user, 'web');
     }
