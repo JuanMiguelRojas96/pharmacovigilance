@@ -24,6 +24,7 @@ The same `{Module}` folder is used in every layer, and namespaces mirror the fol
 ```
 backend/
 ├── app/
+│   ├── Dto/{Module}/                       App\Dto\AuditLog\AuditEntryDto
 │   ├── Enums/{Module}/                     App\Enums\Alert\AlertStatusCode
 │   ├── Models/{Module}/                    App\Models\Alert\Alert
 │   ├── Http/Controllers/Api/V1/{Module}/   App\Http\Controllers\Api\V1\Order\OrderController
@@ -46,6 +47,8 @@ Rules:
 
 - **Cross-cutting classes stay at the root of their layer**, outside any module: `DatabaseSeeder` (orchestrates every module), `HealthController` (not about a domain entity), base classes such as `Controller` and `TestCase`.
 - **Migrations:** Laravel only scans `database/migrations/` itself, so `AppServiceProvider` registers each module folder. Files still run in global timestamp order, which keeps foreign keys valid. Create new ones with `php artisan make:migration create_x_table --path=database/migrations/{Module}`.
+- **Service providers:** one provider per responsibility, grouped by layer in `app/Providers/{Layer}/` (e.g. `Database/MorphMapServiceProvider`, `Http/RateLimitServiceProvider`) and listed in order in `bootstrap/providers.php`. There is no catch-all `AppServiceProvider`. A provider only wires things into the framework; the rules it registers live in their own classes (e.g. one class per rate limiter in `app/Http/RateLimiters/{Module}/`) so adding a rule never means editing the provider's logic.
+- **Policies** are discovered automatically by Laravel from the model namespace (`App\Models\Order\Order` → `App\Policies\Order\OrderPolicy`), so they need no registration; each policy has a test asserting `Gate::getPolicyFor()` finds it, because a misnamed policy is silently ignored.
 - **Factories** are resolved automatically from the model namespace (`App\Models\Order\Order` → `Database\Factories\Order\OrderFactory`); keep both in the same module folder.
 - **Frontend** follows the same idea once features exist: `src/components/{module}/`, with shared UI primitives in `src/components/base/`.
 
@@ -73,6 +76,7 @@ Other rules:
 - Typed parameters, return types and properties everywhere (`: void`, `: bool`, `?string`).
 - Named arguments when a call has several scalars of the same type: `createOrders(22, includeRecalled: true, minDaysAgo: 0, maxDaysAgo: 29)`.
 - No magic strings or numbers for domain values: use enums (`RoleCode::Admin`) or named constants.
+- **Eloquent models document their columns and relations with PHPDoc** (`@property` for columns, `@property-read` for relations), typed as their casts return them (`bool`, `Carbon`, enums, `string` for `decimal`). Eloquent reads columns through the magic `__get()`, so without these the editor cannot check or autocomplete them. Every new column or relation is annotated in the same change.
 
 ### Laravel classes
 
@@ -82,7 +86,9 @@ Other rules:
 | Controller | Singular resource + `Controller`, under `Api/V1` | `OrderController`, `HealthController` |
 | Form request | Verb + resource + `Request` | `SearchOrdersRequest`, `SendAlertsRequest` |
 | API resource | Model + `Resource` | `OrderResource` |
-| Service | Domain + `Service` | `RecallAlertService` |
+| Service | Domain + `Service` | `RecallAlertService`, `AuditLogService` |
+| Service contract | Role + `Interface`, next to its service | `AuditLoggerInterface` |
+| DTO (data transfer object) | Noun for what it carries + `Dto`, `final readonly`, in `app/Dto/{Module}/` | `AuditEntryDto` |
 | Policy | Model + `Policy` | `AlertPolicy` |
 | Job | Imperative verb phrase | `SendRecallAlert` |
 | Notification | Noun + `Notification` | `RecallAlertNotification` |
@@ -113,6 +119,7 @@ No `ENUM` columns: fixed value sets live in catalog tables referenced by foreign
 | Resource path | `kebab-case`, plural nouns | `/api/v1/orders`, `/api/v1/audit-logs` |
 | Query parameters and JSON keys | `snake_case` (same as the database) | `?lot=951357&start_date=2026-11-01`, `"purchase_date"` |
 | Route name | dot notation | `v1.orders.index` |
+| Route file | One file per module in `routes/api/{version}/{module}.php` (lowercase); `routes/api.php` is only the index that mounts each file under its prefix | `routes/api/v1/auth.php` → `/api/v1/auth/*` |
 
 ## TypeScript and Vue (frontend)
 

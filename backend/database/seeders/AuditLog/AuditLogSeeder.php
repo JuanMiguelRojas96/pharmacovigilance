@@ -2,6 +2,7 @@
 
 namespace Database\Seeders\AuditLog;
 
+use App\Enums\AuditLog\AuditAction;
 use App\Models\Alert\Alert;
 use App\Models\AuditLog\AuditLog;
 use Illuminate\Database\Seeder;
@@ -17,7 +18,7 @@ class AuditLogSeeder extends Seeder
         Alert::query()->with(['medication', 'channel'])->each(function (Alert $alert): void {
             AuditLog::query()->forceCreate([
                 'user_id' => $alert->user_id,
-                'action' => 'alert.sent',
+                'action' => AuditAction::AlertSent,
                 'auditable_type' => $alert->getMorphClass(),
                 'auditable_id' => $alert->id,
                 'metadata' => [

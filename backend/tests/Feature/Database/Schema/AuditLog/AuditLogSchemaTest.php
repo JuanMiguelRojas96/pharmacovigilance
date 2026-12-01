@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Database\Schema\AuditLog;
 
+use App\Enums\AuditLog\AuditAction;
 use App\Models\AuditLog\AuditLog;
 use App\Models\User\User;
 use Illuminate\Database\QueryException;
@@ -19,7 +20,7 @@ class AuditLogSchemaTest extends TestCase
     public function shouldPreventDeletingAUserWithAuditEntries(): void
     {
         $user = User::factory()->create();
-        AuditLog::query()->create(['user_id' => $user->id, 'action' => 'auth.login']);
+        AuditLog::query()->create(['user_id' => $user->id, 'action' => AuditAction::AuthLogin]);
 
         $this->expectException(QueryException::class);
 
@@ -34,7 +35,7 @@ class AuditLogSchemaTest extends TestCase
 
         $log = AuditLog::query()->create([
             'user_id' => $user->id,
-            'action' => 'user.viewed',
+            'action' => AuditAction::AuthLogin,
             'auditable_type' => $user->getMorphClass(),
             'auditable_id' => $user->id,
         ]);
