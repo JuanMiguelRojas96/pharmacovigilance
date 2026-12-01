@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Resources\User\UserResource;
+use App\Http\Session\SessionTerminator;
 use App\Services\Auth\AuthenticationService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -17,6 +18,7 @@ class AuthController extends Controller
 {
     public function __construct(
         private readonly AuthenticationService $authenticationService,
+        private readonly SessionTerminator $sessionTerminator,
     ) {}
 
     public function login(LoginRequest $request): UserResource
@@ -35,13 +37,7 @@ class AuthController extends Controller
     public function logout(Request $request): Response
     {
         $this->authenticationService->logout($request->user(), $request->ip());
-
-        // Destroy the session data and issue a new CSRF token, so neither the
-        // old session id nor the old token can be reused.
-        if ($request->hasSession()) {
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
-        }
+        $this->sessionTerminator->terminate($request);
 
         return response()->noContent();
     }

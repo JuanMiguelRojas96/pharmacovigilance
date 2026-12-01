@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Api\V1\Auth;
 
+use App\Enums\AuditLog\AuditAction;
+use App\Models\AuditLog\AuditLog;
 use App\Models\User\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
@@ -29,7 +31,7 @@ class LogoutTest extends TestCase
     }
 
     #[Test]
-    #[TestDox('Records the logout in the audit trail')]
+    #[TestDox('Records the logout in the audit trail as requested by the user')]
     public function shouldRecordTheLogout(): void
     {
         $user = User::factory()->create();
@@ -37,7 +39,9 @@ class LogoutTest extends TestCase
 
         $this->postLogout();
 
-        $this->assertDatabaseHas('audit_logs', ['user_id' => $user->id, 'action' => 'auth.logout']);
+        $log = AuditLog::query()->where('user_id', $user->id)->sole();
+        $this->assertSame(AuditAction::AuthLogout, $log->action);
+        $this->assertSame(['reason' => 'user_requested'], $log->metadata);
     }
 
     #[Test]

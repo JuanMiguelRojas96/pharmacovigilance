@@ -3,8 +3,11 @@
 namespace Tests\Feature\Services\Auth;
 
 use App\Dto\Auth\LoginCredentialsDto;
+use App\Enums\AuditLog\AuditAction;
+use App\Enums\Auth\LogoutReason;
 use App\Exceptions\Auth\AccountDisabledException;
 use App\Exceptions\Auth\InvalidCredentialsException;
+use App\Models\AuditLog\AuditLog;
 use App\Models\User\User;
 use App\Services\Auth\AuthenticationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -114,7 +117,7 @@ class AuthenticationServiceTest extends TestCase
     }
 
     #[Test]
-    #[TestDox('Records the logout in the audit trail with the IP address')]
+    #[TestDox('Records the logout in the audit trail with the IP address, as requested by the user by default')]
     public function shouldRecordTheLogoutInTheAuditTrail(): void
     {
         $user = User::factory()->create();
@@ -122,11 +125,23 @@ class AuthenticationServiceTest extends TestCase
 
         $this->service()->logout($user, '10.0.0.1');
 
-        $this->assertDatabaseHas('audit_logs', [
-            'user_id' => $user->id,
-            'action' => 'auth.logout',
-            'ip_address' => '10.0.0.1',
-        ]);
+        $log = AuditLog::query()->where('user_id', $user->id)->sole();
+        $this->assertSame(AuditAction::AuthLogout, $log->action);
+        $this->assertSame('10.0.0.1', $log->ip_address);
+        $this->assertSame(['reason' => 'user_requested'], $log->metadata);
+    }
+
+    #[Test]
+    #[TestDox('Records the given reason when the system ends the session')]
+    public function shouldRecordTheGivenLogoutReason(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user, 'web');
+
+        $this->service()->logout($user, reason: LogoutReason::AccountDisabled);
+
+        $log = AuditLog::query()->where('user_id', $user->id)->sole();
+        $this->assertSame(['reason' => 'account_disabled'], $log->metadata);
     }
 
     private function service(): AuthenticationService

@@ -5,6 +5,7 @@ namespace App\Services\Auth;
 use App\Dto\AuditLog\AuditEntryDto;
 use App\Dto\Auth\LoginCredentialsDto;
 use App\Enums\AuditLog\AuditAction;
+use App\Enums\Auth\LogoutReason;
 use App\Exceptions\Auth\AccountDisabledException;
 use App\Exceptions\Auth\InvalidCredentialsException;
 use App\Models\User\User;
@@ -52,13 +53,21 @@ class AuthenticationService
     }
 
     /**
-     * Ends the user's authenticated session and records it in the audit trail.
-     * Destroying the session data and the CSRF token is left to the controller.
+     * Ends the user's authenticated session and records it in the audit trail
+     * with the reason. Destroying the HTTP session data is left to the caller.
      */
-    public function logout(User $user, ?string $ipAddress = null): void
-    {
+    public function logout(
+        User $user,
+        ?string $ipAddress = null,
+        LogoutReason $reason = LogoutReason::UserRequested,
+    ): void {
         Auth::guard('web')->logout();
-        $this->auditLogger->record(new AuditEntryDto($user, AuditAction::AuthLogout, ipAddress: $ipAddress));
+        $this->auditLogger->record(new AuditEntryDto(
+            $user,
+            AuditAction::AuthLogout,
+            metadata: ['reason' => $reason->value],
+            ipAddress: $ipAddress,
+        ));
     }
 
     private function findUserWithValidPassword(LoginCredentialsDto $credentials): ?User
