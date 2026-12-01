@@ -118,6 +118,7 @@ No `ENUM` columns: fixed value sets live in catalog tables referenced by foreign
 | Resource path | `kebab-case`, plural nouns | `/api/v1/orders`, `/api/v1/audit-logs` |
 | Query parameters and JSON keys | `snake_case` (same as the database) | `?lot=951357&start_date=2026-11-01`, `"purchase_date"` |
 | Route name | dot notation | `v1.orders.index` |
+| Route file | One file per module in `routes/api/{version}/{module}.php` (lowercase); `routes/api.php` is only the index that mounts each file under its prefix | `routes/api/v1/auth.php` → `/api/v1/auth/*` |
 
 ## TypeScript and Vue (frontend)
 
