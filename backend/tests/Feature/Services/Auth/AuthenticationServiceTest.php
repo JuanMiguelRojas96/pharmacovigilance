@@ -101,6 +101,34 @@ class AuthenticationServiceTest extends TestCase
         );
     }
 
+    #[Test]
+    #[TestDox('Logs out the authenticated user, ending the session')]
+    public function shouldLogOutTheAuthenticatedUser(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user, 'web');
+
+        $this->service()->logout($user, '10.0.0.1');
+
+        $this->assertGuest('web');
+    }
+
+    #[Test]
+    #[TestDox('Records the logout in the audit trail with the IP address')]
+    public function shouldRecordTheLogoutInTheAuditTrail(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user, 'web');
+
+        $this->service()->logout($user, '10.0.0.1');
+
+        $this->assertDatabaseHas('audit_logs', [
+            'user_id' => $user->id,
+            'action' => 'auth.logout',
+            'ip_address' => '10.0.0.1',
+        ]);
+    }
+
     private function service(): AuthenticationService
     {
         return $this->app->make(AuthenticationService::class);

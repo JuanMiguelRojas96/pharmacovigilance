@@ -14,9 +14,10 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Logs a user in: checks the credentials and the account state, starts the
- * authenticated session and records it in the audit trail. HTTP concerns
- * (request, session regeneration, response) stay in the controller.
+ * Logs users in and out: checks the credentials and the account state,
+ * starts or ends the authenticated session and records it in the audit
+ * trail. HTTP concerns (request, session storage, response) stay in the
+ * controller.
  */
 class AuthenticationService
 {
@@ -48,6 +49,16 @@ class AuthenticationService
         $this->auditLogger->record(new AuditEntryDto($user, AuditAction::AuthLogin, ipAddress: $credentials->ipAddress));
 
         return $user;
+    }
+
+    /**
+     * Ends the user's authenticated session and records it in the audit trail.
+     * Destroying the session data and the CSRF token is left to the controller.
+     */
+    public function logout(User $user, ?string $ipAddress = null): void
+    {
+        Auth::guard('web')->logout();
+        $this->auditLogger->record(new AuditEntryDto($user, AuditAction::AuthLogout, ipAddress: $ipAddress));
     }
 
     private function findUserWithValidPassword(LoginCredentialsDto $credentials): ?User
